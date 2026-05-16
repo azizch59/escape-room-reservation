@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Escape Room – Réservation</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --color-primary: #1D9E75;
+      --color-primary-dark: #0F6E56;
+      --color-primary-light: #E1F5EE;
+      --color-text-primary: #1a1a1a;
+      --color-text-secondary: #555;
+      --color-text-tertiary: #888;
+      --color-bg: #f5f5f3;
+      --color-surface: #ffffff;
+      --color-border: rgba(0,0,0,0.12);
+      --color-border-hover: rgba(0,0,0,0.25);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--color-bg);
+      color: var(--color-text-primary);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--color-surface);
+      border-bottom: 0.5px solid var(--color-border);
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header .logo-icon {
+      width: 36px; height: 36px;
+      background: var(--color-primary);
+      border-radius: var(--radius-md);
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 18px;
+    }
+    header h1 { font-size: 18px; font-weight: 600; color: var(--color-text-primary); }
+    header span { font-size: 13px; color: var(--color-text-secondary); margin-left: 2px; }
+
+    .container { max-width: 760px; margin: 2.5rem auto; padding: 0 1.5rem 4rem; }
+
+    .hero { text-align: center; margin-bottom: 2.5rem; }
+    .hero h2 { font-size: 26px; font-weight: 700; color: var(--color-text-primary); letter-spacing: -0.5px; }
+    .hero p { font-size: 15px; color: var(--color-text-secondary); margin-top: 6px; }
+
+    /* Steps nav */
+    .steps-nav {
+      display: flex; justify-content: center; align-items: center;
+      gap: 0; margin-bottom: 2.5rem;
+    }
+    .step-item { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    .step-circle {
+      width: 34px; height: 34px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 600;
+      border: 1.5px solid var(--color-border);
+      background: var(--color-surface);
+      color: var(--color-text-secondary);
+      transition: all 0.25s;
+    }
+    .step-circle.active { background: var(--color-primary); border-color: var(--color-primary); color: white; }
+    .step-circle.done { background: var(--color-surface); border-color: var(--color-primary); color: var(--color-primary); }
+    .step-label { font-size: 11px; color: var(--color-text-tertiary); white-space: nowrap; }
+    .step-label.active { color: var(--color-primary); font-weight: 600; }
+    .step-line { width: 60px; height: 1.5px; background: var(--color-border); margin-bottom: 20px; transition: background 0.3s; }
+    .step-line.done { background: var(--color-primary); }
+
+    /* Sections */
+    .section { display: none; animation: fadeIn 0.3s ease; }
+    .section.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Scenario cards */
+    .scenarios-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-bottom: 1.5rem; }
+    .scenario-card {
+      border: 1.5px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--color-surface);
+      position: relative;
+    }
+    .scenario-card:hover { border-color: var(--color-border-hover); transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.07); }
+    .scenario-card.selected { border-color: var(--color-primary); border-width: 2px; background: var(--color-primary-light); }
+    .check-icon {
+      position: absolute; top: 12px; right: 12px;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--color-primary); color: white;
+      display: none; align-items: center; justify-content: center; font-size: 13px;
+    }
+    .scenario-card.selected .check-icon { display: flex; }
+    .badge {
+      display: inline-block; font-size: 11px; padding: 3px 10px;
+      border-radius: 99px; font-weight: 600; margin-bottom: 10px;
+    }
+    .diff-facile   { background: #EAF3DE; color: #3B6D11; }
+    .diff-moyen    { background: #FAEEDA; color: #854F0B; }
+    .diff-difficile{ background: #FCEBEB; color: #A32D2D; }
+    .diff-extreme  { background: #EEEDFE; color: #3C3489; }
+    .scenario-card h3 { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+    .scenario-card p { font-size: 13px; color: var(--color-text-secondary); line-height: 1.6; margin-bottom: 14px; }
+    .scenario-meta { display: flex; gap: 14px; font-size: 12px; color: var(--color-text-tertiary); flex-wrap: wrap; }
+    .scenario-meta span { display: flex; align-items: center; gap: 4px; }
+
+    /* Loading state */
+    .loading-msg {
+      text-align: center; padding: 2rem;
+      color: var(--color-text-secondary); font-size: 14px;
+    }
+    .error-msg {
+      text-align: center; padding: 1rem;
+      color: #A32D2D; font-size: 14px;
+      background: #FCEBEB; border-radius: var(--radius-md);
+      margin-bottom: 1rem;
+    }
+
+    /* Form */
+    .form-section {
+      background: var(--color-surface);
+      border: 0.5px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      margin-bottom: 14px;
+    }
+    .form-section h2 {
+      font-size: 15px; font-weight: 600;
+      color: var(--color-text-primary);
+      margin-bottom: 1.1rem;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .form-section h2 i { color: var(--color-primary); font-size: 18px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 13px; color: var(--color-text-secondary); font-weight: 500; }
+    input, select {
+      width: 100%; padding: 10px 12px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-family: inherit;
+      background: var(--color-surface);
+      color: var(--color-text-primary);
+      transition: border-color 0.2s;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(29,158,117,0.1); }
+    input.invalid, select.invalid { border-color: #E24B4A; }
+    .error { color: #A32D2D; font-size: 12px; margin-top: 2px; display: none; }
+
+    .lang-toggle { display: flex; gap: 8px; }
+    .lang-btn {
+      flex: 1; padding: 10px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      background: var(--color-surface);
+      cursor: pointer; font-size: 14px;
+      color: var(--color-text-secondary);
+      transition: all 0.2s; font-family: inherit;
+    }
+    .lang-btn:hover { border-color: var(--color-border-hover); }
+    .lang-btn.active { border-color: var(--color-primary); background: var(--color-primary-light); color: var(--color-primary-dark); font-weight: 600; }
+
+    .prix-calc {
+      background: var(--color-primary-light);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      font-size: 14px; color: var(--color-primary-dark);
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 14px;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      background: var(--color-primary); color: white;
+      border: none; border-radius: var(--radius-md);
+      padding: 12px 28px; font-size: 15px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s;
+      width: 100%; margin-top: 12px;
+      font-family: inherit;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-primary:hover { background: var(--color-primary-dark); transform: translateY(-1px); }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:disabled { background: #ccc; color: #888; cursor: not-allowed; transform: none; }
+    .btn-secondary {
+      background: var(--color-surface); color: var(--color-text-secondary);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: 11px 22px; font-size: 14px;
+      cursor: pointer; transition: all 0.2s;
+      font-family: inherit;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .btn-secondary:hover { background: var(--color-bg); border-color: var(--color-border-hover); }
+    .btn-row { display: flex; gap: 10px; margin-top: 12px; }
+    .btn-row .btn-primary { flex: 1; margin-top: 0; }
+
+    /* Summary */
+    .summary-card {
+      background: var(--color-surface);
+      border: 0.5px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      margin-bottom: 14px;
+    }
+    .summary-card h2 { font-size: 15px; font-weight: 600; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+    .summary-card h2 i { color: var(--color-primary); }
+    .summary-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 0.5px solid var(--color-border);
+      font-size: 14px;
+    }
+    .summary-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .summary-row .lbl { color: var(--color-text-secondary); display: flex; align-items: center; gap: 8px; }
+    .summary-row .val { font-weight: 600; color: var(--color-text-primary); }
+    .price-total { font-size: 24px; font-weight: 700; color: var(--color-primary); }
+
+    /* Success */
+    .success-section { text-align: center; padding: 2rem 1rem; }
+    .success-icon {
+      width: 72px; height: 72px; border-radius: 50%;
+      background: var(--color-primary-light);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 1.5rem; font-size: 36px; color: var(--color-primary);
+    }
+    .success-section h2 { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+    .success-section > p { color: var(--color-text-secondary); font-size: 15px; margin-bottom: 2rem; }
+    .ref-badge {
+      display: inline-block;
+      background: var(--color-bg);
+      border: 1.5px dashed var(--color-border-hover);
+      border-radius: var(--radius-md);
+      padding: 12px 28px;
+      font-size: 18px; font-weight: 700;
+      letter-spacing: 2px; color: var(--color-text-primary);
+      margin-bottom: 2rem;
+    }
+    .conf-box {
+      background: var(--color-bg);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      max-width: 380px;
+      margin: 0 auto 2rem;
+      text-align: left;
+    }
+    .conf-box p.lbl { font-size: 12px; color: var(--color-text-tertiary); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .conf-box p.val { font-size: 14px; font-weight: 600; color: var(--color-text-primary); }
+    .conf-box p.sub { font-size: 13px; color: var(--color-text-secondary); margin-top: 4px; }
+
+    @media (max-width: 560px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .scenarios-grid { grid-template-columns: 1fr; }
+      .step-line { width: 32px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-icon"><i class="ti ti-lock"></i></div>
+  <div>
+    <h1>Escape Room</h1>
+    <span>Plateforme de réservation</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="hero">
+    <h2>Réservez votre aventure</h2>
+    <p>Choisissez votre scénario et réservez en quelques étapes</p>
+  </div>
+
+  <!-- Steps nav -->
+  <div class="steps-nav">
+    <div class="step-item">
+      <div class="step-circle active" id="sc1">1</div>
+      <div class="step-label active" id="sl1">Scénario</div>
+    </div>
+    <div class="step-line" id="line1"></div>
+    <div class="step-item">
+      <div class="step-circle" id="sc2">2</div>
+      <div class="step-label" id="sl2">Informations</div>
+    </div>
+    <div class="step-line" id="line2"></div>
+    <div class="step-item">
+      <div class="step-circle" id="sc3">3</div>
+      <div class="step-label" id="sl3">Confirmation</div>
+    </div>
+  </div>
+
+  <!-- STEP 1 : Scénarios -->
+  <div class="section active" id="step1">
+
+    <!-- Message d'erreur (caché par défaut) -->
+    <div class="error-msg" id="scenarios-error" style="display:none;">
+      <i class="ti ti-alert-circle"></i> Impossible de charger les scénarios. Vérifiez que XAMPP est démarré.
+    </div>
+
+    <!-- Grille des scénarios (remplie dynamiquement) -->
+    <div class="scenarios-grid" id="scenarios-grid">
+      <div class="loading-msg">
+        <i class="ti ti-loader"></i> Chargement des scénarios...
+      </div>
+    </div>
+
+    <button class="btn-primary" id="btn1" disabled onclick="goTo(2)">
+      Choisir ce scénario <i class="ti ti-arrow-right"></i>
+    </button>
+  </div>
+
+  <!-- STEP 2 : Informations -->
+  <div class="section" id="step2">
+
+    <div class="form-section">
+      <h2><i class="ti ti-user"></i> Vos informations</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="nom">Nom</label>
+          <input type="text" id="nom" placeholder="Ben Ali" />
+          <span class="error" id="e-nom">Veuillez saisir votre nom.</span>
+        </div>
+        <div class="form-group">
+          <label for="prenom">Prénom</label>
+          <input type="text" id="prenom" placeholder="Sami" />
+          <span class="error" id="e-prenom">Veuillez saisir votre prénom.</span>
+        </div>
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="sami@email.com" />
+          <span class="error" id="e-email">Adresse email invalide.</span>
+        </div>
+        <div class="form-group">
+          <label for="tel">Téléphone</label>
+          <input type="tel" id="tel" placeholder="+216 XX XXX XXX" />
+          <span class="error" id="e-tel">Numéro de téléphone requis.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2><i class="ti ti-calendar"></i> Détails de la session</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="date">Date souhaitée</label>
+          <input type="date" id="date" />
+          <span class="error" id="e-date">Veuillez choisir une date.</span>
+        </div>
+        <div class="form-group">
+          <label for="heure">Heure de début</label>
+          <select id="heure">
+            <option value="">-- Choisir --</option>
+            <option value="10:00">10:00</option>
+            <option value="11:30">11:30</option>
+            <option value="13:00">13:00</option>
+            <option value="14:30">14:30</option>
+            <option value="16:00">16:00</option>
+            <option value="17:30">17:30</option>
+            <option value="19:00">19:00</option>
+            <option value="20:30">20:30</option>
+          </select>
+          <span class="error" id="e-heure">Veuillez choisir une heure.</span>
+        </div>
+        <div class="form-group">
+          <label for="nb">Nombre de joueurs</label>
+          <select id="nb" onchange="updatePrix()">
+            <option value="">-- Choisir --</option>
+            <option value="2">2 joueurs</option>
+            <option value="3">3 joueurs</option>
+            <option value="4">4 joueurs</option>
+            <option value="5">5 joueurs</option>
+            <option value="6">6 joueurs</option>
+          </select>
+          <span class="error" id="e-nb">Veuillez choisir le nombre de joueurs.</span>
+        </div>
+        <div class="form-group">
+          <label>Langue de jeu</label>
+          <div class="lang-toggle">
+            <button class="lang-btn active" id="lang-fr" onclick="setLang('FR', this)">🇫🇷 Français</button>
+            <button class="lang-btn" id="lang-en" onclick="setLang('EN', this)">🇬🇧 English</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="prix-calc" id="prix-calc" style="display:none;">
+        <span id="prix-detail"></span>
+        <strong id="prix-val" style="font-size:18px;"></strong>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="goTo(1)">
+        <i class="ti ti-arrow-left"></i> Retour
+      </button>
+      <button class="btn-primary" onclick="validateStep2()">
+        Continuer <i class="ti ti-arrow-right"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- STEP 3 : Récapitulatif -->
+  <div class="section" id="step3">
+    <div class="summary-card">
+      <h2><i class="ti ti-clipboard-check"></i> Récapitulatif de votre réservation</h2>
+
+      <div class="summary-row">
+        <span class="lbl"><i class="ti ti-door-enter"></i> Scénario</span>
+        <span class="val" id="s-scenario"></span>
+      </div>
+      <div class="summary-row">
+        <span class="lbl"><i class="ti ti-user"></i> Client</span>
+        <span class="val" id="s-client"></span>
+      </div>
+      <div class="summary-row">
+        <span class="lbl"><i class="ti ti-mail"></i> Email</span>
+        <span class="val" id="s-email"></span>
+      </div>
+      <div class="summary-row">
+        <span class="lbl"><i class="ti ti-phone"></i> Téléphone</span>
+        <span class="val" id="s-tel"></span>
+      </div>
+      <div class="summary-row">
+        <span class="lbl"><i class="ti ti-calendar"></i> Date & heure</span>
+        <span class="val" id="s-date"></span>
+      </div>
+      <div class="summary-row">
+        <span class="lbl"><i class="ti ti-users"></i> Joueurs</span>
+        <span class="val" id="s-nb"></span>
+      </div>
+      <div class="summary-row">
+        <span class="lbl"><i class="ti ti-world"></i> Langue</span>
+        <span class="val" id="s-lang"></span>
+      </div>
+      <div class="summary-row">
+        <span class="lbl" style="font-weight:600;">💳 Total à payer</span>
+        <span class="price-total" id="s-prix"></span>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="goTo(2)">
+        <i class="ti ti-arrow-left"></i> Modifier
+      </button>
+      <button class="btn-primary" onclick="confirmer()">
+        <i class="ti ti-check"></i> Confirmer la réservation
+      </button>
+    </div>
+  </div>
+
+  <!-- STEP 4 : Succès -->
+  <div class="section" id="step4">
+    <div class="success-section">
+      <div class="success-icon"><i class="ti ti-check"></i></div>
+      <h2>Réservation confirmée !</h2>
+      <p>Un email de confirmation vous a été envoyé. Nous avons hâte de vous accueillir !</p>
+      <div class="ref-badge" id="ref-code"></div>
+      <div class="conf-box">
+        <p class="lbl">Votre réservation</p>
+        <p class="val" id="conf-scenario"></p>
+        <p class="sub" id="conf-details"></p>
+      </div>
+      <button class="btn-primary" style="max-width:300px; margin:0 auto;" onclick="restart()">
+        <i class="ti ti-plus"></i> Nouvelle réservation
+      </button>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+  /* ===== Énumérations ===== */
+  const StatutReservation = { CONFIRMEE: 'CONFIRMEE', EN_COURS: 'EN_COURS', PREPARATION: 'PREPARATION', TERMINEE: 'TERMINEE', ANNULEE: 'ANNULEE' };
+  const Langue = { FR: 'FR', EN: 'EN' };
+
+  /* ===== Classes métier ===== */
+  class Client {
+    constructor(idClient, nom, prenom, telephone, email) {
+      this.idClient  = idClient;
+      this.nom       = nom;
+      this.prenom    = prenom;
+      this.telephone = telephone;
+      this.email     = email;
+    }
+  }
+
+  class Scenario {
+    constructor(idScenario, nom, description, difficulte, prixParPersonne) {
+      this.idScenario      = idScenario;       // ← VRAI ID depuis la base de données
+      this.nom             = nom;
+      this.description     = description;
+      this.difficulte      = difficulte;
+      this.duree           = 60;
+      this.prixParPersonne = prixParPersonne || 30;
+    }
+  }
+
+  class Reservation {
+    constructor(client, scenario, dateSession, heureDebut, nombrePersonnes, langue) {
+      this.client          = client;
+      this.scenario        = scenario;
+      this.dateSession     = dateSession;
+      this.heureDebut      = heureDebut;
+      this.nombrePersonnes = nombrePersonnes;
+      this.langue          = langue;
+      this.prixTotal       = nombrePersonnes * scenario.prixParPersonne;
+      this.statut          = StatutReservation.CONFIRMEE;
+    }
+  }
+
+  /* ===== État global ===== */
+  let selectedScenarioObj = null;
+  let selectedLang        = Langue.FR;
+  let currentStep         = 1;
+  let reservationEnCours  = null;
+
+  /* ===== Correspondance difficulté → badge CSS ===== */
+  const diffClasses = {
+    facile:    'diff-facile',
+    moyen:     'diff-moyen',
+    difficile: 'diff-difficile',
+    extreme:   'diff-extreme'
+  };
+  const diffLabels = {
+    facile:    'Facile',
+    moyen:     'Moyen',
+    difficile: 'Difficile',
+    extreme:   'Extrême'
+  };
+
+  /* ===== Chargement des scénarios depuis la BD ===== */
+  async function chargerScenarios() {
+    const grid  = document.getElementById('scenarios-grid');
+    const errEl = document.getElementById('scenarios-error');
+
+    try {
+      const response = await fetch('api/scenarios.php');
+
+      if (!response.ok) {
+        throw new Error('Erreur serveur : ' + response.status);
+      }
+
+      const scenarios = await response.json();
+
+      if (!scenarios || scenarios.length === 0) {
+        grid.innerHTML = '<div class="loading-msg">Aucun scénario disponible.</div>';
+        return;
+      }
+
+      // Vider le message de chargement
+      grid.innerHTML = '';
+
+      // Créer une carte pour chaque scénario retourné par la BD
+      scenarios.forEach(s => {
+        const diffClass = diffClasses[s.difficulte] || 'diff-moyen';
+        const diffLabel = diffLabels[s.difficulte]  || s.difficulte;
+
+        // Échapper les apostrophes pour l'attribut onclick
+        const nomEsc  = s.nom.replace(/'/g, "\\'");
+        const descEsc = s.description ? s.description.replace(/'/g, "\\'") : '';
+
+        const card = document.createElement('div');
+        card.className = 'scenario-card';
+        card.setAttribute('data-id', s.idScenario);
+        card.onclick = function() { selectScenario(this, s.idScenario, s.nom, s.difficulte, s.description, s.prixParPersonne); };
+
+        card.innerHTML = `
+          <div class="check-icon"><i class="ti ti-check"></i></div>
+          <span class="badge ${diffClass}">${diffLabel}</span>
+          <h3>${s.nom}</h3>
+          <p>${s.description || ''}</p>
+          <div class="scenario-meta">
+            <span><i class="ti ti-clock"></i> ${s.duree || 60} min</span>
+            <span><i class="ti ti-users"></i> 2 – 6 joueurs</span>
+            <span><i class="ti ti-coin"></i> ${s.prixParPersonne} DT / pers.</span>
+          </div>
+        `;
+
+        grid.appendChild(card);
+      });
+
+    } catch (err) {
+      console.error('Erreur chargement scénarios :', err);
+      grid.innerHTML = '';
+      errEl.style.display = 'block';
+    }
+  }
+
+  /* ===== Sélection d'un scénario ===== */
+  function selectScenario(el, idScenario, nom, difficulte, description, prixParPersonne) {
+    // Désélectionner toutes les cartes
+    document.querySelectorAll('.scenario-card').forEach(c => c.classList.remove('selected'));
+
+    // Sélectionner la carte cliquée
+    el.classList.add('selected');
+
+    // Créer l'objet Scenario avec le VRAI idScenario de la base de données
+    selectedScenarioObj = new Scenario(
+      idScenario,       // ← ID réel de la BD, pas Date.now()
+      nom,
+      description,
+      difficulte,
+      prixParPersonne
+    );
+
+    // Activer le bouton suivant
+    document.getElementById('btn1').disabled = false;
+  }
+
+  /* ===== Langue ===== */
+  function setLang(lang, btn) {
+    selectedLang = lang;
+    document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  /* ===== Calcul prix en temps réel ===== */
+  function updatePrix() {
+    const nb   = parseInt(document.getElementById('nb').value) || 0;
+    const calc = document.getElementById('prix-calc');
+    if (nb > 0 && selectedScenarioObj) {
+      const total = nb * selectedScenarioObj.prixParPersonne;
+      document.getElementById('prix-detail').textContent = `${nb} joueurs × ${selectedScenarioObj.prixParPersonne} DT`;
+      document.getElementById('prix-val').textContent    = `${total} DT`;
+      calc.style.display = 'flex';
+    } else {
+      calc.style.display = 'none';
+    }
+  }
+
+  /* ===== Navigation entre étapes ===== */
+  function goTo(n) {
+    document.getElementById('step' + currentStep).classList.remove('active');
+    currentStep = n;
+    document.getElementById('step' + n).classList.add('active');
+    updateNav();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function updateNav() {
+    for (let i = 1; i <= 3; i++) {
+      const circle = document.getElementById('sc' + i);
+      const label  = document.getElementById('sl' + i);
+      circle.className = 'step-circle';
+      label.className  = 'step-label';
+      if (i < currentStep)       { circle.classList.add('done'); }
+      else if (i === currentStep) { circle.classList.add('active'); label.classList.add('active'); }
+      if (i < 3) {
+        const line = document.getElementById('line' + i);
+        line.className = 'step-line';
+        if (i < currentStep) line.classList.add('done');
+      }
+    }
+  }
+
+  /* ===== Validation étape 2 ===== */
+  function validateStep2() {
+    const rules = [
+      { id: 'nom',    errId: 'e-nom',    test: v => v.trim().length > 1 },
+      { id: 'prenom', errId: 'e-prenom', test: v => v.trim().length > 1 },
+      { id: 'email',  errId: 'e-email',  test: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) },
+      { id: 'tel',    errId: 'e-tel',    test: v => v.trim().length > 5 },
+      { id: 'date',   errId: 'e-date',   test: v => v !== '' },
+      { id: 'heure',  errId: 'e-heure',  test: v => v !== '' },
+      { id: 'nb',     errId: 'e-nb',     test: v => v !== '' },
+    ];
+
+    let ok = true;
+    rules.forEach(r => {
+      const el  = document.getElementById(r.id);
+      const err = document.getElementById(r.errId);
+      if (!r.test(el.value)) {
+        el.classList.add('invalid');
+        err.style.display = 'block';
+        ok = false;
+      } else {
+        el.classList.remove('invalid');
+        err.style.display = 'none';
+      }
+    });
+
+    if (!ok) return;
+
+    // Construire les objets métier
+    const client = new Client(
+      null,
+      document.getElementById('nom').value.trim(),
+      document.getElementById('prenom').value.trim(),
+      document.getElementById('tel').value.trim(),
+      document.getElementById('email').value.trim()
+    );
+
+    reservationEnCours = new Reservation(
+      client,
+      selectedScenarioObj,
+      document.getElementById('date').value,
+      document.getElementById('heure').value,
+      parseInt(document.getElementById('nb').value),
+      selectedLang
+    );
+
+    // Remplir le récapitulatif
+    const dateF = new Date(reservationEnCours.dateSession + 'T00:00:00').toLocaleDateString('fr-FR', {
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+    });
+
+    document.getElementById('s-scenario').textContent = reservationEnCours.scenario.nom;
+    document.getElementById('s-client').textContent   = client.prenom + ' ' + client.nom;
+    document.getElementById('s-email').textContent    = client.email;
+    document.getElementById('s-tel').textContent      = client.telephone;
+    document.getElementById('s-date').textContent     = dateF + ' à ' + reservationEnCours.heureDebut;
+    document.getElementById('s-nb').textContent       = reservationEnCours.nombrePersonnes + ' joueurs';
+    document.getElementById('s-lang').textContent     = selectedLang === 'FR' ? '🇫🇷 Français' : '🇬🇧 English';
+    document.getElementById('s-prix').textContent     = reservationEnCours.prixTotal + ' DT';
+
+    goTo(3);
+  }
+
+  /* ===== Confirmation finale — envoi vers la BD ===== */
+  async function confirmer() {
+    const btnConfirm = document.querySelector('#step3 .btn-primary');
+    btnConfirm.disabled = true;
+    btnConfirm.innerHTML = '<i class="ti ti-loader"></i> Envoi en cours...';
+
+    try {
+      const data = {
+        nom:             document.getElementById('nom').value.trim(),
+        prenom:          document.getElementById('prenom').value.trim(),
+        email:           document.getElementById('email').value.trim(),
+        telephone:       document.getElementById('tel').value.trim(),
+        idScenario:      selectedScenarioObj.idScenario,   // ← VRAI ID BD
+        dateSession:     document.getElementById('date').value,
+        heureDebut:      document.getElementById('heure').value,
+        nombrePersonnes: parseInt(document.getElementById('nb').value),
+        langue:          selectedLang
+      };
+
+      const response = await fetch('api/reserver.php', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify(data)
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        // Afficher la page succès avec le numéro de réservation réel
+        document.getElementById('ref-code').textContent    = 'ESC-' + String(result.idReservation).padStart(4, '0');
+        document.getElementById('conf-scenario').textContent = selectedScenarioObj.nom;
+        document.getElementById('conf-details').textContent  =
+          document.getElementById('date').value + ' à ' +
+          document.getElementById('heure').value + ' — ' +
+          document.getElementById('nb').value + ' joueur(s)';
+        goTo(4);
+      } else {
+        alert('Erreur : ' + (result.error || 'Une erreur est survenue. Réessayez.'));
+        btnConfirm.disabled = false;
+        btnConfirm.innerHTML = '<i class="ti ti-check"></i> Confirmer la réservation';
+      }
+
+    } catch (err) {
+      console.error('Erreur confirmation :', err);
+      alert('Impossible de contacter le serveur. Vérifiez que XAMPP est démarré.');
+      btnConfirm.disabled = false;
+      btnConfirm.innerHTML = '<i class="ti ti-check"></i> Confirmer la réservation';
+    }
+  }
+
+  /* ===== Réinitialisation ===== */
+  function restart() {
+    selectedScenarioObj = null;
+    selectedLang        = Langue.FR;
+    reservationEnCours  = null;
+    currentStep         = 1;
+
+    document.getElementById('btn1').disabled = true;
+    ['nom','prenom','email','tel','date'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('heure').value = '';
+    document.getElementById('nb').value    = '';
+    document.getElementById('prix-calc').style.display = 'none';
+    document.getElementById('lang-fr').classList.add('active');
+    document.getElementById('lang-en').classList.remove('active');
+
+    document.getElementById('step4').classList.remove('active');
+    document.getElementById('step1').classList.add('active');
+    updateNav();
+
+    // Recharger les scénarios
+    chargerScenarios();
+  }
+
+  /* ===== Initialisation ===== */
+  document.getElementById('date').min = new Date().toISOString().split('T')[0];
+
+  // Charger les scénarios depuis la base de données au démarrage
+  chargerScenarios();
+</script>
+
+</body>
+</html>
